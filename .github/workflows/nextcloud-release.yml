@@ -3,12 +3,19 @@ name: Publish Nextcloud app
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub release tag to publish
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 env:
   APP_NAME: vocabulary_trainer
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
 
 jobs:
   publish:
@@ -18,6 +25,8 @@ jobs:
     steps:
       - name: Check out release
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -80,16 +89,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/$APP_NAME.tar.gz" --clobber
-          download_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$APP_NAME.tar.gz"
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$APP_NAME.tar.gz" --clobber
+          download_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/$APP_NAME.tar.gz"
           printf 'download_url=%s\n' "$download_url" >> "$GITHUB_OUTPUT"
 
       - name: Sign and publish to Nextcloud App Store
         env:
           APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
           APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           DOWNLOAD_URL: ${{ steps.upload.outputs.download_url }}
-          NIGHTLY: ${{ github.event.release.prerelease }}
         run: |
           set -euo pipefail
           key_file="$(mktemp)"
@@ -97,11 +106,12 @@ jobs:
           printf '%s' "$APP_PRIVATE_KEY" > "$key_file"
           chmod 600 "$key_file"
 
+          nightly="$(gh release view "$RELEASE_TAG" --json isPrerelease --jq '.isPrerelease')"
           signature="$(openssl dgst -sha512 -sign "$key_file" "$RUNNER_TEMP/$APP_NAME.tar.gz" | openssl base64 -A)"
           payload="$(jq -n \
             --arg download "$DOWNLOAD_URL" \
             --arg signature "$signature" \
-            --argjson nightly "$NIGHTLY" \
+            --argjson nightly "$nightly" \
             '{download: $download, signature: $signature, nightly: $nightly}')"
 
           curl --fail-with-body --show-error --silent \
