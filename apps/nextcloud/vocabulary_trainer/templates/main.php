@@ -281,15 +281,22 @@ $strings = [
                         <input name="name" type="text" maxlength="255" required autocomplete="off">
                     </label>
                     <div class="vt-language-fields">
-                        <label>
-                            <span><?php p($l->t('Source language tag')); ?></span>
-                            <input name="sourceLanguage" type="text" maxlength="64" required placeholder="en" autocomplete="off">
-                        </label>
-                        <label>
-                            <span><?php p($l->t('Target language tag')); ?></span>
-                            <input name="targetLanguage" type="text" maxlength="64" required placeholder="de" autocomplete="off">
-                        </label>
+                        <div class="vt-language-field">
+                            <label for="source-language"><?php p($l->t('Source language')); ?></label>
+                            <div class="vt-language-autocomplete">
+                                <input id="source-language" name="sourceLanguage" type="text" maxlength="64" required placeholder="English or en" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="source-language-suggestions">
+                                <ul class="vt-language-suggestions" id="source-language-suggestions" role="listbox" hidden></ul>
+                            </div>
+                        </div>
+                        <div class="vt-language-field">
+                            <label for="target-language"><?php p($l->t('Target language')); ?></label>
+                            <div class="vt-language-autocomplete">
+                                <input id="target-language" name="targetLanguage" type="text" maxlength="64" required placeholder="German or de" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="target-language-suggestions">
+                                <ul class="vt-language-suggestions" id="target-language-suggestions" role="listbox" hidden></ul>
+                            </div>
+                        </div>
                     </div>
+                    <small><?php p($l->t('Choose a language by name or tag, or enter a custom name.')); ?></small>
                     <label>
                         <span><?php p($l->t('Study boxes')); ?></span>
                         <input name="boxCount" type="number" min="2" max="10" value="5" required>

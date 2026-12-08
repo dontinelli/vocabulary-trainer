@@ -18,6 +18,7 @@ class PageController extends Controller {
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function index(): TemplateResponse {
+        Util::addScript($this->appName, 'language-tags');
         Util::addScript($this->appName, 'app');
         Util::addStyle($this->appName, 'app');
 

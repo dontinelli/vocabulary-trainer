@@ -526,6 +526,62 @@
     gap: 12px;
 }
 
+.vt-language-field {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+    min-width: 0;
+}
+
+.vt-language-autocomplete {
+    position: relative;
+}
+
+.vt-language-suggestions {
+    position: absolute;
+    z-index: 20;
+    inset: calc(100% + 4px) 0 auto;
+    max-height: 240px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--vt-border);
+    border-radius: var(--border-radius, 6px);
+    background: var(--vt-surface);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+    list-style: none;
+}
+
+.vt-language-suggestions[hidden] {
+    display: none;
+}
+
+.vt-language-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--vt-text);
+    cursor: pointer;
+    font: inherit;
+    text-align: start;
+}
+
+.vt-language-suggestion:hover,
+.vt-language-suggestion[aria-selected="true"] {
+    background: var(--vt-surface-muted);
+}
+
+.vt-language-suggestion-tag {
+    color: var(--vt-muted);
+    font-size: 0.9em;
+}
+
 .vt-dialog-actions {
     flex-wrap: wrap;
     justify-content: flex-end;

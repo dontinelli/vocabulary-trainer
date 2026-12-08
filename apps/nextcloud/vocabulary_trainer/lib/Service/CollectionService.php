@@ -502,11 +502,11 @@ class CollectionService {
         if (!is_string($name) || trim($name) === '' || mb_strlen(trim($name), 'UTF-8') > 255) {
             throw new InvalidArgumentException('Enter a collection name of up to 255 characters.');
         }
-        if (!is_string($sourceLanguage) || !$this->isLanguageTag(trim($sourceLanguage))) {
-            throw new InvalidArgumentException('Enter a valid source language tag.');
+        if (!is_string($sourceLanguage) || !$this->isLanguageValue(trim($sourceLanguage))) {
+            throw new InvalidArgumentException('Enter a source language name or tag of up to 64 characters.');
         }
-        if (!is_string($targetLanguage) || !$this->isLanguageTag(trim($targetLanguage))) {
-            throw new InvalidArgumentException('Enter a valid target language tag.');
+        if (!is_string($targetLanguage) || !$this->isLanguageValue(trim($targetLanguage))) {
+            throw new InvalidArgumentException('Enter a target language name or tag of up to 64 characters.');
         }
         if (strcasecmp(trim($sourceLanguage), trim($targetLanguage)) === 0) {
             throw new InvalidArgumentException('Choose different source and target languages.');
@@ -527,8 +527,7 @@ class CollectionService {
         ];
     }
 
-    private function isLanguageTag(string $languageTag): bool {
-        return strlen($languageTag) <= 64
-            && preg_match('/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/D', $languageTag) === 1;
+    private function isLanguageValue(string $language): bool {
+        return $language !== '' && mb_strlen($language, 'UTF-8') <= 64;
     }
 }

@@ -8,6 +8,190 @@
 
     const strings = JSON.parse(root.dataset.strings);
 
+    const languageTags = window.VocabularyTrainerLanguageTags;
+    if (!Array.isArray(languageTags)) {
+        throw new Error('The language tag suggestions could not be loaded.');
+    }
+    const languageLocale = document.documentElement.lang || navigator.language || 'en';
+    const languageDisplayNames = typeof Intl.DisplayNames === 'function'
+        ? new Intl.DisplayNames([languageLocale], { type: 'language' })
+        : null;
+    const englishLanguageDisplayNames = typeof Intl.DisplayNames === 'function'
+        ? new Intl.DisplayNames(['en'], { type: 'language' })
+        : null;
+    const languageNameToTag = new Map();
+    const languageChoicesByTag = new Map();
+    const languageChoices = [];
+
+    languageTags.forEach((tag) => {
+        const localizedName = languageDisplayNames?.of(tag) || tag;
+        const englishName = englishLanguageDisplayNames?.of(tag) || localizedName;
+        const names = [...new Set([localizedName, englishName])];
+        const choice = { tag, localizedName, names, searchTerms: [tag, ...names] };
+        languageChoices.push(choice);
+        languageChoicesByTag.set(tag.toLowerCase(), choice);
+        names.forEach((name) => {
+            const key = name.toLocaleLowerCase();
+            if (languageNameToTag.has(key) && languageNameToTag.get(key) !== tag) {
+                languageNameToTag.set(key, null);
+            } else if (!languageNameToTag.has(key)) {
+                languageNameToTag.set(key, tag);
+            }
+        });
+    });
+
+    function normalizeLanguageInput(input) {
+        const trimmed = input.value.trim();
+        if (input.dataset.selectedLanguageName === trimmed) {
+            return input.dataset.selectedLanguageTag;
+        }
+        return languageNameToTag.get(trimmed.toLocaleLowerCase()) || trimmed;
+    }
+
+    function languageLabel(value) {
+        const choice = languageChoicesByTag.get(value.toLowerCase());
+        if (choice) {
+            return choice.localizedName;
+        }
+        if (!languageDisplayNames || !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(value)) {
+            return value;
+        }
+        try {
+            const canonicalTag = Intl.getCanonicalLocales(value)[0];
+            return languageDisplayNames.of(canonicalTag) || value;
+        } catch (error) {
+            if (error instanceof RangeError) {
+                return value;
+            }
+            throw error;
+        }
+    }
+
+    function setupLanguageAutocomplete(input) {
+        const suggestions = document.getElementById(input.getAttribute('aria-controls'));
+        let matches = [];
+        let activeIndex = -1;
+
+        function closeSuggestions() {
+            matches = [];
+            activeIndex = -1;
+            suggestions.replaceChildren();
+            suggestions.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+        }
+
+        function renderSuggestions() {
+            const query = input.value.trim().toLocaleLowerCase();
+            if (!query) {
+                closeSuggestions();
+                return;
+            }
+
+            matches = languageChoices
+                .map((choice, index) => {
+                    const terms = choice.searchTerms.map((term) => term.toLocaleLowerCase());
+                    const score = terms.reduce((best, term) => {
+                        if (term === query) {
+                            return 0;
+                        }
+                        if (term.startsWith(query)) {
+                            return Math.min(best, 1);
+                        }
+                        if (term.includes(query)) {
+                            return Math.min(best, 2);
+                        }
+                        return best;
+                    }, Infinity);
+                    return { choice, index, score };
+                })
+                .filter((match) => Number.isFinite(match.score))
+                .sort((first, second) => first.score - second.score || first.index - second.index)
+                .slice(0, 8)
+                .map((match) => match.choice);
+            activeIndex = -1;
+            suggestions.replaceChildren();
+
+            matches.forEach((choice, index) => {
+                const option = document.createElement('li');
+                option.id = `${input.id}-suggestion-${index}`;
+                option.className = 'vt-language-suggestion';
+                option.setAttribute('role', 'option');
+                option.setAttribute('aria-selected', 'false');
+                option.dataset.index = String(index);
+
+                const name = document.createElement('span');
+                name.textContent = choice.localizedName;
+                const tag = document.createElement('span');
+                tag.className = 'vt-language-suggestion-tag';
+                tag.textContent = choice.tag;
+                option.append(name, tag);
+                suggestions.append(option);
+            });
+
+            suggestions.hidden = matches.length === 0;
+            input.setAttribute('aria-expanded', String(matches.length > 0));
+        }
+
+        function selectSuggestion(index) {
+            const choice = matches[index];
+            if (!choice) {
+                return;
+            }
+            input.value = choice.localizedName;
+            input.dataset.selectedLanguageName = choice.localizedName;
+            input.dataset.selectedLanguageTag = choice.tag;
+            closeSuggestions();
+        }
+
+        function setActiveSuggestion(index) {
+            activeIndex = (index + matches.length) % matches.length;
+            suggestions.querySelectorAll('[role="option"]').forEach((option, optionIndex) => {
+                const selected = optionIndex === activeIndex;
+                option.setAttribute('aria-selected', String(selected));
+                if (selected) {
+                    input.setAttribute('aria-activedescendant', option.id);
+                    option.scrollIntoView({ block: 'nearest' });
+                }
+            });
+        }
+
+        input.addEventListener('focus', renderSuggestions);
+        input.addEventListener('input', () => {
+            delete input.dataset.selectedLanguageName;
+            delete input.dataset.selectedLanguageTag;
+            renderSuggestions();
+        });
+        input.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown' && matches.length > 0) {
+                event.preventDefault();
+                setActiveSuggestion(activeIndex + 1);
+            } else if (event.key === 'ArrowUp' && matches.length > 0) {
+                event.preventDefault();
+                setActiveSuggestion(activeIndex < 0 ? matches.length - 1 : activeIndex - 1);
+            } else if (event.key === 'Enter' && activeIndex >= 0) {
+                event.preventDefault();
+                selectSuggestion(activeIndex);
+            } else if (event.key === 'Escape') {
+                closeSuggestions();
+            }
+        });
+        input.addEventListener('blur', () => window.setTimeout(closeSuggestions, 120));
+        suggestions.addEventListener('pointerdown', (event) => {
+            if (event.target.closest('[role="option"]')) {
+                event.preventDefault();
+            }
+        });
+        suggestions.addEventListener('click', (event) => {
+            const option = event.target.closest('[data-index]');
+            if (option) {
+                selectSuggestion(Number(option.dataset.index));
+            }
+        });
+    }
+
+    document.querySelectorAll('.vt-language-autocomplete input').forEach(setupLanguageAutocomplete);
+
     const collections = [];
     const collectionsUrl = OC.generateUrl('/apps/vocabulary_trainer/collections');
     let collectionsLoaded = false;
@@ -229,7 +413,7 @@
             );
             heading.append(title, actions);
 
-            const languages = makeElement('p', 'vt-card-languages', `${collection.sourceLanguage.toUpperCase()} → ${collection.targetLanguage.toUpperCase()}`);
+            const languages = makeElement('p', 'vt-card-languages', `${languageLabel(collection.sourceLanguage)} → ${languageLabel(collection.targetLanguage)}`);
             const languageRow = makeElement('div', 'vt-card-language-row');
             const progress = makeElement('div', 'vt-card-progress');
             const progressPercent = collection.learningProgressPercent;
@@ -387,7 +571,7 @@
         detail.hidden = false;
         document.getElementById('detail-heading').textContent = collection.name;
         document.getElementById('detail-languages').textContent =
-            `${collection.sourceLanguage.toUpperCase()} → ${collection.targetLanguage.toUpperCase()}`;
+            `${languageLabel(collection.sourceLanguage)} → ${languageLabel(collection.targetLanguage)}`;
         document.getElementById('collection-box-count').textContent = String(collection.boxCount);
         overview.hidden = true;
         detail.hidden = false;
@@ -415,8 +599,8 @@
         responseTimeInput.disabled = true;
         const startButton = document.getElementById('start-study-session');
         startButton.disabled = true;
-        const source = `${activeCollection.sourceLanguage.toUpperCase()} → ${activeCollection.targetLanguage.toUpperCase()}`;
-        const target = `${activeCollection.targetLanguage.toUpperCase()} → ${activeCollection.sourceLanguage.toUpperCase()}`;
+        const source = `${languageLabel(activeCollection.sourceLanguage)} → ${languageLabel(activeCollection.targetLanguage)}`;
+        const target = `${languageLabel(activeCollection.targetLanguage)} → ${languageLabel(activeCollection.sourceLanguage)}`;
         studySetupForm.elements.direction.options[0].textContent = source;
         studySetupForm.elements.direction.options[1].textContent = target;
 
@@ -484,8 +668,8 @@
             studyView.hidden = false;
             document.getElementById('study-language-direction').textContent =
                 data.direction === 'source_to_target'
-                    ? `${activeCollection.sourceLanguage.toUpperCase()} → ${activeCollection.targetLanguage.toUpperCase()}`
-                    : `${activeCollection.targetLanguage.toUpperCase()} → ${activeCollection.sourceLanguage.toUpperCase()}`;
+                    ? `${languageLabel(activeCollection.sourceLanguage)} → ${languageLabel(activeCollection.targetLanguage)}`
+                    : `${languageLabel(activeCollection.targetLanguage)} → ${languageLabel(activeCollection.sourceLanguage)}`;
             document.getElementById('study-empty').hidden = session.questions.length > 0;
             document.getElementById('study-complete').hidden = true;
             studyQuestionView.hidden = session.questions.length === 0;
@@ -774,6 +958,10 @@
         form.elements.name.value = collection ? collection.name : '';
         form.elements.sourceLanguage.value = collection ? collection.sourceLanguage : '';
         form.elements.targetLanguage.value = collection ? collection.targetLanguage : '';
+        delete form.elements.sourceLanguage.dataset.selectedLanguageName;
+        delete form.elements.sourceLanguage.dataset.selectedLanguageTag;
+        delete form.elements.targetLanguage.dataset.selectedLanguageName;
+        delete form.elements.targetLanguage.dataset.selectedLanguageTag;
         form.elements.boxCount.value = collection ? collection.boxCount : 5;
         editDialog.hidden = false;
         editDialog.showModal();
@@ -860,8 +1048,8 @@
             return;
         }
 
-        const sourceLanguage = form.elements.sourceLanguage.value.trim();
-        const targetLanguage = form.elements.targetLanguage.value.trim();
+        const sourceLanguage = normalizeLanguageInput(form.elements.sourceLanguage);
+        const targetLanguage = normalizeLanguageInput(form.elements.targetLanguage);
 
         if (sourceLanguage.toLowerCase() === targetLanguage.toLowerCase()) {
             errorMessage.textContent = strings.languageError;

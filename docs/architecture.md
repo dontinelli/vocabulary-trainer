@@ -54,7 +54,7 @@ Study-answer handling should be server-side: validate ownership, compare answers
 
 ## Collection languages
 
-The UI is localized in English, German, French, and Italian, but these are not restrictions on vocabulary content. On collection creation, the user selects a source and target language from the app's language chooser. Store language identifiers using BCP 47 language tags (for example `en`, `de`, `fr`, `zh-Hans`, or `pt-BR`). The language selector should support with autofill (e.g. based on a curated list) but the input should not be restricted, so as to allow also other learning tasks (e.g. declination, conjugation). Require source and target to differ.
+The UI is localized in English, German, French, and Italian, but these are not restrictions on vocabulary content. On collection creation, the user can choose a source and target language by its name or BCP 47 language tag from the bundled suggestions. Store a selected language using its BCP 47 tag (for example `en`, `de`, `fr`, `zh-Hans`, or `pt-BR`) and display its localized name in the app. The input remains unrestricted apart from the 64-character storage limit, allowing custom labels for other learning tasks (e.g. declination or conjugation). Require source and target to differ.
 
 ## Learning model
 
@@ -64,7 +64,6 @@ A first scheduling policy can assign increasing review intervals to higher boxes
 
 ## Open product decisions
 
-- The scope and source of the initial bundled language chooser list, and whether users can enter a language tag not in that list.
 - Whether one word pair is strictly one-to-one in the MVP or whether entries need multiple accepted translations immediately.
 - Answer normalization rules (case, whitespace, punctuation, and accepted alternatives).
 - The initial interval assigned to each box and the behavior when a collection's box count changes.

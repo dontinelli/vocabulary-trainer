@@ -125,7 +125,7 @@ The versioned API uses the same service-level validation and owner scoping as th
 | PUT | `/collections/{id}` | Update a collection |
 | DELETE | `/collections/{id}` | Delete an owned collection and its dependent entries |
 
-Collection create/update validates names, language tags, distinct source and target languages, and the 2–10 study-box range.
+Collection create/update validates names, required language values (BCP 47 tags or custom labels, up to 64 characters), distinct source and target values, and the 2–10 study-box range.
 
 Dashboard statistics aggregate only the signed-in user's collections. Learning progress includes both directions for every pair, with unstarted directions at box 1; answer accuracy combines all recorded answers. Pairs practiced today count unique pairs with an answer recorded since midnight UTC.
 

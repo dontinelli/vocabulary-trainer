@@ -428,6 +428,27 @@ namespace OCA\VocabularyTrainer\Tests {
         assertSameValue($builder->parameters[':param5'], $builder->parameters[':param6'], 'Create timestamps should match.');
     });
 
+    $test('accepts custom collection language names', static function (): void {
+        $db = new FakeDatabase();
+        (new CollectionService($db))->createCollection('alice', [
+            'name' => 'Grammar',
+            'sourceLanguage' => 'Verb conjugation',
+            'targetLanguage' => 'English',
+            'boxCount' => 5,
+        ]);
+
+        assertSameValue(
+            'Verb conjugation',
+            $db->builders[0]->parameters[':param2'],
+            'Create must preserve a custom source language name.'
+        );
+        assertSameValue(
+            'English',
+            $db->builders[0]->parameters[':param3'],
+            'Create must preserve the target language name supplied through the API.'
+        );
+    });
+
     $test('updates only a collection owned by the supplied user', static function (): void {
         $db = new FakeDatabase();
         $builder = new FakeQueryBuilder();
@@ -695,7 +716,8 @@ namespace OCA\VocabularyTrainer\Tests {
         $invalidCollections = [
             [['name' => ' ', 'sourceLanguage' => 'en', 'targetLanguage' => 'de', 'boxCount' => 5], 'blank name'],
             [['name' => str_repeat('a', 256), 'sourceLanguage' => 'en', 'targetLanguage' => 'de', 'boxCount' => 5], 'long name'],
-            [['name' => 'Words', 'sourceLanguage' => 'x', 'targetLanguage' => 'de', 'boxCount' => 5], 'invalid language tag'],
+            [['name' => 'Words', 'sourceLanguage' => ' ', 'targetLanguage' => 'de', 'boxCount' => 5], 'blank source language'],
+            [['name' => 'Words', 'sourceLanguage' => str_repeat('a', 65), 'targetLanguage' => 'de', 'boxCount' => 5], 'long source language'],
             [['name' => 'Words', 'sourceLanguage' => 'en', 'targetLanguage' => 'EN', 'boxCount' => 5], 'same languages'],
             [['name' => 'Words', 'sourceLanguage' => 'en', 'targetLanguage' => 'de', 'boxCount' => 1], 'too few study boxes'],
             [['name' => 'Words', 'sourceLanguage' => 'en', 'targetLanguage' => 'de', 'boxCount' => 11], 'too many study boxes'],

@@ -5,7 +5,7 @@ Vocabulary Trainer helps you organize vocabulary in your Nextcloud account. Crea
 ## Using the app
 
 1. Open **Vocabulary Trainer** from the Nextcloud app navigation.
-2. Choose **Add collection** and enter a collection name, source and target languages, and the number of study boxes.
+2. Choose **Add collection** and enter a collection name, source and target languages, and the number of study boxes. Type part of a language name (for example, `engl`) or its BCP 47 tag to find a suggestion, or enter a custom label for a non-language learning topic. Selecting a suggestion saves its tag (for example, `en`); the app uses `Intl.DisplayNames` to show the language name in the interface language.
 3. Select a collection by clicking its title to open its collection view.
 4. Add word pairs with a source word or phrase and its translation. Notes are optional.
 5. Use **Save and add another** to keep entering pairs without closing the dialog.

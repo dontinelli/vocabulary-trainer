@@ -10,8 +10,8 @@ Table: `vocabulary_collections`
 | user_id | varchar(255) | owning Nextcloud user |
 | name | varchar(255) | collection title |
 | description | text nullable | collection description |
-| source_language | varchar(64) | BCP 47 language tag, user-selected |
-| target_language | varchar(64) | BCP 47 language tag, user-selected |
+| source_language | varchar(64) | BCP 47 language tag or custom label |
+| target_language | varchar(64) | BCP 47 language tag or custom label |
 | box_count | int | default 5, allowed range 2 to 10 |
 | created_at | datetime | UTC |
 | updated_at | datetime | UTC |
@@ -107,7 +107,7 @@ The Nextcloud UI uses these authenticated app routes:
 | DELETE | `/apps/vocabulary_trainer/collections/{id}` | Delete a collection owned by the current user |
 | GET | `/apps/vocabulary_trainer/collections/{collectionId}/statistics` | Return per-direction box counts, answer accuracy, and normalized learning progress for an owned collection |
 
-Write routes retain Nextcloud's request-token/CSRF protection. Ownership is always derived from the authenticated user session, not a request parameter. Updates and deletes are scoped by both collection ID and owner; a missing or other user's collection returns not found. Collection names are required and limited to 255 characters, language tags are validated and must differ, and `box_count` must be between 2 and 10.
+Write routes retain Nextcloud's request-token/CSRF protection. Ownership is always derived from the authenticated user session, not a request parameter. Updates and deletes are scoped by both collection ID and owner; a missing or other user's collection returns not found. Collection names are required and limited to 255 characters, language values are required and limited to 64 characters, source and target must differ, and `box_count` must be between 2 and 10.
 
 Collection accuracy combines `answered` and `answered_correctly` across both directions and is unavailable until at least one answer is recorded. Learning progress averages each pair-direction's normalized box advancement, with box 1 at 0% and the final box at 100%; unstarted directions count as box 1. Box counts are shown separately for each direction, and selecting a direction and box filters the displayed word pairs accordingly.
 
