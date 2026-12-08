@@ -34,7 +34,7 @@
 * **Privat:** Sammlungen und Fortschritt liegen in deiner Nextcloud-Instanz und sind nur für dein Konto zugänglich
 * **Verfügbar auf Englisch, Deutsch, Französisch und Italienisch**
   ]]></description>
-  <version>0.1.1</version>
+  <version>0.2.0</version>
   <licence>agpl</licence>
   <author>dontinelli</author>
   <namespace>VocabularyTrainer</namespace>
@@ -51,8 +51,8 @@
   <documentation>
     <user>https://github.com/dontinelli/vocabulary-trainer/apps/nextcloud/vocabulary_trainer/README.md</user>
   </documentation>
-  <screenshot>https://raw.githubusercontent.com/dontinelli/vocabulary-trainer/apps/nextcloud/vocabulary_trainer/img/screenshot_overview.png</screenshot>
-  <screenshot>https://raw.githubusercontent.com/dontinelli/vocabulary-trainer/apps/nextcloud/vocabulary_trainer/img/screenshot_collection_overview.png</screenshot>
+  <screenshot>https://github.com/dontinelli/vocabulary-trainer/blob/main/apps/nextcloud/vocabulary_trainer/img/screenshot_overview.png</screenshot>
+  <screenshot>https://github.com/dontinelli/vocabulary-trainer/blob/main/apps/nextcloud/vocabulary_trainer/img/screenshot_collection_overview.png</screenshot>
   <dependencies>
     <nextcloud min-version="34" max-version="35"/>
   </dependencies>
